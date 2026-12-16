@@ -167,9 +167,13 @@ class S7ItemGroup extends EventEmitter {
                     /* conditions to just add a new part to the current packet, without creating a new one*/
                 } else if (packet
                     && (pktReqLength + reqPartSize) <= maxPayloadSize
-                    && (pktResLength + resPartSize + minRequiredLength) <= maxPayloadSize
+                    && (pktResLength + (part ? part.length % 2 : 0) + resPartSize + minRequiredLength) <= maxPayloadSize
                 ) {
                     debug('S7ItemGroup _prepareReadPackets item-new-part', item._string);
+
+                    // the PLC pads the data of every part with odd length with a fill
+                    // byte when another part follows it, so account for it on the response
+                    pktResLength += part ? part.length % 2 : 0;
 
                     let partLength;
                     let partOffset = itemOffset;
@@ -274,7 +278,7 @@ class S7ItemGroup extends EventEmitter {
 
                 const part = packet[j];
                 lengthReq += reqPartSize;
-                lengthRes += resPartSize + part.length;
+                lengthRes += resPartSize + part.length + (j < packet.length - 1 ? part.length % 2 : 0);
                 debug('S7ItemGroup _prepareReadPackets part #', i, j, part.area, part.db, part.address, part.length);
 
                 for (let k = 0; k < part.items.length; k++) {
